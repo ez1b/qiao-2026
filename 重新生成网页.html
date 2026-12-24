@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重新生成网页 · Qiao 2026</title>
+<style>
+body{font:17px/1.75 system-ui,"Microsoft YaHei",sans-serif;color:#133369;margin:0}
+main{max-width:640px;margin:12vh auto;padding:0 6vw}
+header{font-size:13px;letter-spacing:2px;border-bottom:1px solid #b4c4e2;padding-bottom:20px}
+h1{font-size:clamp(29px,5vw,44px);letter-spacing:-1px;margin:40px 0 12px;color:#073394}
+button,a{display:inline-block;background:#073394;color:white;font:inherit;border:0;padding:10px 22px;border-radius:5px;cursor:pointer;text-decoration:none;margin:14px 12px 0 0}
+a{background:#e8efff;color:#063291}button:disabled{opacity:.6}
+[hidden]{display:none}small{display:block;margin-top:36px;color:#4d6182}
+</style>
+<main>
+<header>QIAO &nbsp; / &nbsp; INDUSTRIAL DESIGN &nbsp; 2026</header>
+<h1>重新生成述职网页</h1>
+<p>保存修改后，选择解压目录里的 <strong>src</strong> 文件夹。生成后点击下载，新网页可以单独打开。原文件会保留。</p>
+<input id="folder" type="file" webkitdirectory multiple hidden>
+<button id="choose" type="button">选择 src 文件夹</button>
+<a id="save" download="Qiao-2026工业设计年度述职.html" hidden>下载新版网页</a>
+<p role="status" id="status"></p>
+<small>所有处理均在本机完成。浏览器可能会提示“上传文件”，请确认选中的是本项目的 src 文件夹。文件不会发送到服务器。</small>
+</main>
+<script src="pack.js"></script>
+<script>
+const folder = document.querySelector('#folder')
+const choose = document.querySelector('#choose')
+const save = document.querySelector('#save')
+const message = document.querySelector('#status')
+choose.onclick = () => {folder.value = ''; folder.click()}
+folder.onchange = async () => {
+  if (!folder.files.length) return
+  if (save.href) URL.revokeObjectURL(save.href)
+  save.hidden = true
+  choose.disabled = true
+  message.textContent = '正在读取本地文件…'
+  try {
+    const files = new Map(Array.from(folder.files, file => [file.webkitRelativePath.split('/').slice(1).join('/'),file]))
+    if (!files.has('shell.html')) throw Error('请选择包含 shell.html 的 src 文件夹。')
+    function getFile(name) {
+      if (!files.has(name)) throw Error('缺少文件 ' + name)
+      return files.get(name)
+    }
+    const html = await assemble(name => getFile(name).text(), name => new Promise((resolve,reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result.split(',')[1])
+      reader.onerror = () => reject(Error('读取失败 ' + name))
+      reader.readAsDataURL(getFile(name))
+    }))
+    save.href = URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
+    save.hidden = false
+    message.textContent = '网页已生成。请下载后打开，检查修改效果。'
+  } catch (error) {message.textContent = '生成失败。' + error.message}
+  finally {choose.disabled = false}
+}
+</script>
+</html>
